@@ -40,11 +40,12 @@ nav button.on{background:var(--accent);border-color:var(--accent);color:#fff;fon
   border-radius:999px;padding:5px 6px;font-size:12.5px;max-width:104px;flex:0 0 auto}
 /* 信息流 */
 .feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;
-  scrollbar-width:none;padding-top:64px}
+  scrollbar-width:none}
 .feed::-webkit-scrollbar{display:none}
-.slide{min-height:calc(100dvh - 64px);scroll-snap-align:start;scroll-snap-stop:always;
-  display:flex;align-items:stretch;justify-content:center;padding:14px 14px calc(20px + env(safe-area-inset-bottom))}
-.card{width:100%;max-width:640px;background:var(--card);border:1px solid var(--line);
+.slide{height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;
+  display:flex;align-items:center;justify-content:center;
+  padding:78px 14px calc(22px + env(safe-area-inset-bottom))}
+.card{width:100%;height:100%;max-width:640px;background:var(--card);border:1px solid var(--line);
   border-radius:22px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
 .card.hero{background:linear-gradient(165deg,var(--card) 40%,var(--accent-soft));border-color:var(--accent)}
 .card .head{padding:22px 22px 6px}
@@ -90,6 +91,15 @@ nav button.on{background:var(--accent);border-color:var(--accent);color:#fff;fon
   display:flex;flex-direction:column;gap:7px}
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:all .3s}
 .dots i.on{background:var(--accent);height:18px;border-radius:3px}
+.fab{position:fixed;right:16px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:40;
+  width:52px;height:52px;border-radius:50%;border:1px solid var(--line);cursor:pointer;
+  background:var(--card);color:var(--accent);font-size:20px;font-weight:700;
+  box-shadow:0 10px 26px rgba(60,45,20,.22);display:grid;place-items:center;
+  opacity:0;pointer-events:none;transform:translateY(10px);transition:all .3s;
+  font-family:-apple-system,"PingFang SC",sans-serif}
+.fab.show{opacity:1;pointer-events:auto;transform:none}
+.fab:active{transform:scale(.93)}
+.fab small{font-size:9px;line-height:1;color:var(--muted);letter-spacing:.1em}
 @media(max-width:620px){
   .card h2{font-size:22px}.card h3{font-size:19.5px}
   .card .head{padding:18px 18px 4px}.card .body{padding:4px 18px 12px}
@@ -115,6 +125,7 @@ nav button.on{background:var(--accent);border-color:var(--accent);color:#fff;fon
 <main class="feed" id="feed"><div class="slide"><div class="card cover"><div class="body">
   <div class="sub">加载中…</div></div></div></div></main>
 <div class="dots" id="dots"></div>
+<button class="fab" id="toTop" aria-label="回到顶部">↑<small>置顶</small></button>
 
 <script>
 function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
@@ -188,7 +199,10 @@ feed.addEventListener('scroll',()=>{
   const slides=feed.querySelectorAll('.slide');if(!slides.length)return;
   const idx=Math.min(slides.length-1,Math.round(feed.scrollTop/slides[0].offsetHeight));
   dots.querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i===idx));
+  document.getElementById('toTop').classList.toggle('show',idx>0);
 },{passive:true});
+
+document.getElementById('toTop').onclick=()=>feed.scrollTo({top:0,behavior:'smooth'});
 
 /* ---------- 每卡语音 ---------- */
 const synth=window.speechSynthesis;
