@@ -277,12 +277,12 @@ window.addEventListener('beforeunload',()=>{if(synth)synth.cancel()});
 async function load(date){
   stopAll();currentDate=date;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.date===date));
-  const t=await (await fetch('posts/'+date+'.md')).text();
+  const t=await (await fetch('posts/'+date+'.md?v='+Date.now())).text();
   render(t,date);
   history.replaceState(null,'','#'+date);
 }
 (async()=>{
-  const posts=await (await fetch('posts.json')).json();
+  const posts=await (await fetch('posts.json?v='+Date.now())).json();
   const nav=document.getElementById('dates');
   posts.forEach(p=>{const b=document.createElement('button');
     b.textContent=p.date.slice(5);b.title=p.date;b.dataset.date=p.date;
