@@ -161,26 +161,44 @@ let currentDate='';
 
 function render(src,date){
   const {title,cards}=parse(src);
-  const total=cards.length+2;let dyn=0;
+  /* 把每条动态的三层拆成独立卡片：一屏一层，不用在卡内下滑，
+     避免阅读时误滑到下一条。非三段式栏目保持整卡。 */
+  const slides=[];let dyn=0;
+  for(const c of cards){
+    const hero=/今日主线/.test(c.head);
+    if(c.level===3)dyn++;
+    const eyebrow=hero?'今日主线':(/值得一试/.test(c.head)?'动手时间':(c.level===3?'动态 '+dyn:'栏目'));
+    const layers=[];let cur=null;
+    for(const para of c.paras){
+      const m=para.match(/^\*\*(发生了什么|为什么重要|深一层看)[：:]\*\*/);
+      if(m){cur={name:m[1],paras:[para]};layers.push(cur);}
+      else if(cur)cur.paras.push(para);
+      else{cur={name:'',paras:[para]};layers.push(cur);}
+    }
+    if(layers.length>1&&layers.every(l=>l.name)){
+      layers.forEach((l,i)=>slides.push({hero,level:c.level,head:c.head,
+        eyebrow:eyebrow+' · '+l.name,part:(i+1)+'/'+layers.length,paras:l.paras}));
+    }else{
+      slides.push({hero,level:c.level,head:c.head,eyebrow,part:'',paras:c.paras});
+    }
+  }
+  const total=slides.length+2;
   let html='<section class="slide"><div class="card cover"><div class="body">'
     +'<div class="date">'+esc(date)+'</div>'
     +'<div class="big">深一层<br><em>AI 日报</em></div>'
     +'<div class="sub">跨地区 · 跨立场<br>发生了什么，为什么重要，再深一层看</div>'
-    +'<div class="swipe">↑ 上滑开始 · 共 '+cards.length+' 条</div>'
+    +'<div class="swipe">↑ 上滑开始 · 共 '+slides.length+' 张卡</div>'
     +'</div></div></section>';
-  cards.forEach((c,i)=>{
-    const hero=/今日主线/.test(c.head);
-    if(c.level===3)dyn++;
-    const eyebrow=hero?'今日主线':(/值得一试/.test(c.head)?'动手时间':(c.level===3?'动态 '+dyn:'栏目'));
-    html+='<section class="slide"><article class="card'+(hero?' hero':'')+'">'
-      +'<div class="head"><div class="eyebrow"><span>'+esc(eyebrow)+'</span>'
+  slides.forEach((s,i)=>{
+    html+='<section class="slide"><article class="card'+(s.hero?' hero':'')+'">'
+      +'<div class="head"><div class="eyebrow"><span>'+esc(s.eyebrow)+(s.part?' <span style="opacity:.55">'+s.part+'</span>':'')+'</span>'
       +'<span class="count">'+(i+2)+' / '+total+'</span></div>'
-      +'<h'+c.level+'>'+esc(c.head)+'</h'+c.level+'></div>'
-      +'<div class="body">'+c.paras.map(p=>'<p>'+inline(p)+'</p>').join('')+'</div>'
+      +'<h'+s.level+'>'+esc(s.head)+'</h'+s.level+'></div>'
+      +'<div class="body">'+s.paras.map(p=>'<p>'+inline(p)+'</p>').join('')+'</div>'
       +'<div class="progress"><i></i></div>'
-      +'<div class="foot"><button class="play"><span class="ic">▶</span><span class="tx">听这一条</span></button>'
+      +'<div class="foot"><button class="play"><span class="ic">▶</span><span class="tx">听这一张</span></button>'
       +'<button class="stopb">停止</button>'
-      +'<span class="hint">'+(i===cards.length-1?'下一张：往期':'↑ 上滑下一条')+'</span></div>'
+      +'<span class="hint">'+(i===slides.length-1?'下一张：本期完':'↑ 上滑下一张')+'</span></div>'
       +'</article></section>';
   });
   html+='<section class="slide"><div class="card cover"><div class="body">'
@@ -240,7 +258,7 @@ function resetButtons(){
   document.querySelectorAll('.card').forEach(c=>{
     c.classList.remove('playing');
     const tx=c.querySelector('.play .tx'),ic=c.querySelector('.play .ic');
-    if(tx)tx.textContent='听这一条';if(ic)ic.textContent='▶';
+    if(tx)tx.textContent='听这一张';if(ic)ic.textContent='▶';
     const bar=c.querySelector('.progress i');if(bar)bar.style.width='0';
   });
   document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'));
