@@ -179,11 +179,14 @@ function render(src){
   }
   push();
   let html='<div class="issue-title">'+esc(title)+'</div>';
+  const hasHero=cards.some(c=>/今日主线/.test(c.head));
+  let dyn=0;
   cards.forEach((c,i)=>{
     const hero=/今日主线/.test(c.head);
+    if(c.level===3)dyn++;
     const preview=c.paras.length?plain(c.paras[0]).slice(0,90):'';
-    const eyebrow=hero?'今日主线':(/值得一试/.test(c.head)?'动手时间':(c.level===3?'动态 '+(i):'栏目'));
-    html+='<section class="card'+(hero?' hero':'')+(i===0?' open':'')+'">'
+    const eyebrow=hero?'今日主线':(/值得一试/.test(c.head)?'动手时间':(c.level===3?'动态 '+dyn:'栏目'));
+    html+='<section class="card'+(hero?' hero':'')+((hero||(!hasHero&&i===0))?' open':'')+'">'
       +'<header><div class="eyebrow">'+esc(eyebrow)+'</div>'
       +'<div class="headrow"><div class="t"><h'+c.level+'>'+esc(c.head)+'</h'+c.level+'>'
       +'<div class="preview">'+esc(preview)+'…</div></div>'
