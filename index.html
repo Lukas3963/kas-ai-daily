@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kas 的 AI 每日观察</title>
+<meta name="description" content="每日 AI 简报：跨地区、跨立场，发生了什么、为什么重要、深一层看。">
+<style>
+:root{--bg:#faf9f6;--ink:#1c1a17;--muted:#6f6a61;--line:#e4e0d8;--accent:#9a3b26;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#141311;--ink:#ece8e0;--muted:#a39c8f;--line:#2c2a26;--accent:#e08a6d;--card:#1d1b18}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Songti SC","Noto Serif SC",Georgia,serif;line-height:1.85}
+header{max-width:760px;margin:0 auto;padding:56px 20px 8px;text-align:center}
+header .kicker{letter-spacing:.35em;font-size:12px;color:var(--muted);font-family:-apple-system,"PingFang SC",sans-serif}
+header h1{font-size:40px;margin:10px 0 6px;font-weight:700}
+header p{color:var(--muted);margin:0;font-size:15px}
+nav{max-width:760px;margin:28px auto 0;padding:0 20px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-family:-apple-system,"PingFang SC",sans-serif}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer}
+nav button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:760px;margin:0 auto;padding:24px 20px 80px}
+article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:36px 34px}
+article h1{font-size:28px;line-height:1.4;margin-top:0}
+article h2{font-size:21px;margin:1.6em 0 .5em;border-bottom:1px solid var(--line);padding-bottom:.3em}
+article h3{font-size:18px;margin:1.8em 0 .4em;color:var(--accent)}
+article a{color:var(--accent);text-decoration:none;border-bottom:1px dotted var(--accent)}
+article hr{border:none;border-top:1px solid var(--line);margin:2em 0}
+footer{max-width:760px;margin:0 auto;padding:0 20px 48px;color:var(--muted);font-size:13px;text-align:center;font-family:-apple-system,"PingFang SC",sans-serif}
+@media(max-width:600px){article{padding:24px 18px}header h1{font-size:30px}}
+</style>
+</head>
+<body>
+<header>
+<div class="kicker">DAILY AI BRIEFING</div>
+<h1>kas 的 AI 每日观察</h1>
+<p>跨地区 · 跨立场 · 深一层看 —— 每天早上更新</p>
+</header>
+<nav id="dates"></nav>
+<main><article id="post">加载中…</article></main>
+<footer>由 Muse 每天整理 · 内容为公开信息汇总，观点与事实已尽量分开标注</footer>
+<script>
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function inline(s){return esc(s)
+ .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+ .replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>')
+ .replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>')}
+function md(src){
+ const lines=src.split('\n');let html='',inList=false;
+ for(const raw of lines){const line=raw.trimEnd();
+  if(/^\s*[-*] /.test(line)){if(!inList){html+='<ul>';inList=true}html+='<li>'+inline(line.replace(/^\s*[-*] /,''))+'</li>';continue}
+  if(inList){html+='</ul>';inList=false}
+  if(!line.trim())continue;
+  if(line.startsWith('### '))html+='<h3>'+inline(line.slice(4))+'</h3>';
+  else if(line.startsWith('## '))html+='<h2>'+inline(line.slice(3))+'</h2>';
+  else if(line.startsWith('# '))html+='<h1>'+inline(line.slice(2))+'</h1>';
+  else if(/^---+$/.test(line.trim()))html+='<hr>';
+  else html+='<p>'+inline(line)+'</p>';}
+ if(inList)html+='</ul>';return html}
+async function load(date){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.date===date));
+ const r=await fetch('posts/'+date+'.md');const t=await r.text();
+ document.getElementById('post').innerHTML=md(t);
+ history.replaceState(null,'','#'+date);window.scrollTo({top:0})}
+(async()=>{
+ const posts=await (await fetch('posts.json')).json();
+ const nav=document.getElementById('dates');
+ posts.forEach(p=>{const b=document.createElement('button');b.textContent=p.date;b.dataset.date=p.date;b.onclick=()=>load(p.date);nav.appendChild(b)});
+ const want=location.hash.slice(1);
+ load(posts.some(p=>p.date===want)?want:posts[0].date);
+})();
+</script>
+</body>
+</html>
