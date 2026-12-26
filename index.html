@@ -147,6 +147,12 @@ body.holiday .snow{display:block}
 .status.mix{color:#8a5a00;background:rgba(255,214,10,.18);border-color:rgba(255,159,10,.30)}
 .status.none{color:var(--muted);background:var(--glass-soft);border-color:var(--hair)}
 @media(prefers-color-scheme:dark){.status.warm{color:#ff8a80}.status.cool{color:#7ee2a0}.status.mix{color:#ffe27a}}
+.card.econ .head{padding-top:19px}
+.card.econ h2{font-size:22px}
+.card.econ .body{font-size:15px;line-height:1.62;padding-bottom:10px}
+.card.econ .body p{margin:.55em 0}
+.card.econ .body ul{gap:7px;margin:10px 0}
+.card.econ .body li{padding:9px 13px;border-radius:18px}
 /* 卡片底部操作 */
 .card .foot{display:flex;align-items:center;gap:10px;padding:13px 16px calc(13px + env(safe-area-inset-bottom)*.25);
   border-top:1px solid var(--hair);background:linear-gradient(180deg,transparent,var(--glass-soft))}
@@ -205,6 +211,8 @@ body.holiday .snow{display:block}
   .card .head{padding:20px 20px 4px}.card .body{padding:4px 20px 14px;font-size:16px}
   .brand{font-size:17px}.cover .big{font-size:36px}.orb{width:102px;height:102px}
   .dots{right:4px;padding:8px 5px}
+  .card.econ .body{font-size:14.5px;line-height:1.58}
+  .card.econ .body li{padding:8px 12px}
 }
 @media(prefers-reduced-motion:reduce){
   .snow i,.swipe{animation:none}.panel.open{animation:none}
@@ -340,7 +348,7 @@ function render(src,date){
     +'<div class="date">'+esc(date)+'</div>'
     +'<div class="big">深一层<br><em>AI 日报</em></div>'
     +'<div class="sub">跨地区 · 跨立场<br>发生了什么，为什么重要，再深一层看</div>'
-    +'<div class="swipe">↑ 上滑开始 · 共 '+slides.length+' 张卡</div>'
+    +'<div class="swipe">↑ 上滑开始 · 共 '+total+' 张卡</div>'
     +'</div></div></section>';
   slides.forEach((s,i)=>{
     html+='<section class="slide"><article class="card'+(s.hero?' hero':'')+(s.econ?' econ':'')+'">'
