@@ -10,7 +10,7 @@
   color-scheme:light dark;
   --ink:#10131c; --muted:rgba(35,42,61,.62); --faint:rgba(35,42,61,.42);
   --accent:#007aff; --accent2:#7d5cff; --gold:#c89212; --red:#ff3b30; --green:#1f9d63;
-  --glass:rgba(255,255,255,.58); --glass-strong:rgba(255,255,255,.72);
+  --glass:rgba(255,255,255,.58); --glass-strong:rgba(255,255,255,.72); --panel-bg:rgba(250,251,255,.95);
   --glass-soft:rgba(255,255,255,.38); --stroke:rgba(255,255,255,.72);
   --hair:rgba(60,70,100,.13); --shadow:0 24px 70px rgba(35,45,90,.20),0 4px 18px rgba(35,45,90,.10);
   --inner:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.22);
@@ -18,7 +18,7 @@
 @media(prefers-color-scheme:dark){:root{
   --ink:#f5f7ff; --muted:rgba(235,240,255,.68); --faint:rgba(235,240,255,.45);
   --accent:#0a84ff; --accent2:#bf5af2; --gold:#ffd60a; --red:#ff453a; --green:#30d158;
-  --glass:rgba(28,30,42,.52); --glass-strong:rgba(38,40,56,.68);
+  --glass:rgba(28,30,42,.52); --glass-strong:rgba(38,40,56,.68); --panel-bg:rgba(30,32,46,.96);
   --glass-soft:rgba(255,255,255,.10); --stroke:rgba(255,255,255,.24);
   --hair:rgba(255,255,255,.13); --shadow:0 28px 80px rgba(0,0,0,.48),0 6px 22px rgba(0,0,0,.30);
   --inner:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.06);
@@ -73,7 +73,7 @@ body.holiday .snow{display:block}
 #dateBtn .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);
   box-shadow:0 0 0 4px color-mix(in srgb,var(--green) 18%,transparent);margin-right:7px;vertical-align:2px}
 .panel{position:absolute;top:calc(100% + 10px);right:0;width:min(332px,calc(100vw - 24px));
-  background:linear-gradient(145deg,var(--glass-strong),var(--glass));
+  background:var(--panel-bg);
   border:1px solid var(--stroke);border-radius:28px;box-shadow:var(--shadow),var(--inner);
   backdrop-filter:blur(30px) saturate(190%);-webkit-backdrop-filter:blur(30px) saturate(190%);
   padding:16px;display:none}
@@ -83,6 +83,8 @@ body.holiday .snow{display:block}
 .cal-head b{font-size:15px}
 .cal-head button{border:1px solid var(--stroke);background:var(--glass-soft);color:var(--ink);
   width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:16px}
+.cal-head button.today{width:auto;height:30px;border-radius:999px;padding:0 14px;font-size:13px;font-weight:700;
+  color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
 .cal-grid .wd{font-size:11px;color:var(--muted);padding:4px 0}
 .cal-grid .day{position:relative;border:none;background:transparent;color:var(--faint);font:inherit;
@@ -236,7 +238,7 @@ body.holiday .snow{display:block}
   <button class="topbtn" id="setBtn" aria-label="语音设置">⚙</button>
 </div>
 <div class="panel" id="calPanel">
-  <div class="cal-head"><button id="calPrev">‹</button><b id="calTitle"></b><button id="calNext">›</button></div>
+  <div class="cal-head"><button id="calPrev">‹</button><b id="calTitle"></b><button id="calToday" class="today">今天</button><button id="calNext">›</button></div>
   <div class="cal-grid" id="calGrid"></div>
   <div class="cal-legend"><span><i style="background:#e6a817"></i>有简报</span><span><i style="background:#2e9e5b"></i>正在看</span></div>
 </div>
@@ -419,7 +421,7 @@ document.getElementById('shareBtn').onclick=async()=>{
 /* ---------- 每卡语音 ---------- */
 const synth=window.speechSynthesis;
 const voiceSel=document.getElementById('voiceSel'),rateSel=document.getElementById('rate');
-let voices=[],queue=[],qIdx=0,activeCard=null,paused=false;
+let voices=[],queue=[],qIdx=0,activeCard=null,paused=false,speakToken=0,curUtt=null;
 
 function loadVoices(){
   if(!synth)return;
@@ -457,7 +459,13 @@ function resetButtons(){
   });
   document.querySelectorAll('.reading').forEach(e=>e.classList.remove('reading'));
 }
-function stopAll(){if(synth)synth.cancel();activeCard=null;paused=false;queue=[];qIdx=0;resetButtons();}
+function stopAll(){
+  speakToken++;
+  if(curUtt){curUtt.onend=null;curUtt.onerror=null;curUtt=null;}
+  if(synth){try{synth.resume()}catch(e){} synth.cancel();
+    setTimeout(()=>{if(!activeCard)synth.cancel()},60);}
+  activeCard=null;paused=false;queue=[];qIdx=0;resetButtons();
+}
 function speakNext(){
   if(!activeCard)return;
   if(qIdx>=queue.length){stopAll();return}
@@ -471,7 +479,8 @@ function speakNext(){
   u.lang='zh-CN';
   const v=voices[parseInt(voiceSel.value||'0',10)];if(v)u.voice=v;
   u.rate=parseFloat(rateSel.value);u.pitch=1.02;
-  u.onend=u.onerror=()=>{if(activeCard&&!paused){qIdx++;speakNext()}};
+  const token=speakToken;curUtt=u;
+  u.onend=u.onerror=()=>{if(token===speakToken&&activeCard&&!paused){qIdx++;speakNext()}};
   synth.speak(u);
 }
 function bindCards(){
@@ -496,7 +505,7 @@ function bindCards(){
   document.querySelectorAll('.card .stopb').forEach(b=>b.onclick=stopAll);
 }
 rateSel.onchange=voiceSel.onchange=()=>{
-  if(activeCard&&!paused){synth.cancel();setTimeout(speakNext,60)}};
+  if(activeCard&&!paused){speakToken++;if(curUtt){curUtt.onend=null;curUtt.onerror=null;}synth.cancel();setTimeout(speakNext,60)}};
 window.addEventListener('beforeunload',()=>{if(synth)synth.cancel()});
 
 /* ---------- 加载 ---------- */
@@ -532,6 +541,13 @@ document.getElementById('calPrev').onclick=()=>{
   calCursor.m--;if(calCursor.m<0){calCursor.m=11;calCursor.y--}drawCal();};
 document.getElementById('calNext').onclick=()=>{
   calCursor.m++;if(calCursor.m>11){calCursor.m=0;calCursor.y++}drawCal();};
+document.getElementById('calToday').onclick=()=>{
+  const now=new Date();
+  const today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const target=postDates.has(today)?today:[...postDates].sort().pop();
+  document.getElementById('calPanel').classList.remove('open');
+  if(target)load(target);
+};
 function togglePanel(id){
   const p=document.getElementById(id),was=p.classList.contains('open');
   document.querySelectorAll('.panel').forEach(x=>x.classList.remove('open'));
