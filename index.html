@@ -582,14 +582,20 @@ rateSel.onchange=voiceSel.onchange=()=>{
 window.addEventListener('beforeunload',()=>{if(synth)synth.cancel()});
 
 /* ---------- 加载 ---------- */
-async function load(date){
+let postIndex=[];
+async function load(key){
+  /* key 通常是日期；特辑等同日第二篇在 posts.json 里带 id/file，
+     日历仍按 date 去重，点击日期加载当天简报，#id 直达特辑。 */
+  const entry=postIndex.find(p=>(p.id||p.date)===key);
+  const date=entry?entry.date:key.slice(0,10);
+  const file=entry&&entry.file?entry.file:key;
   stopAll();currentDate=date;applyTheme(date);
   const dp=date.split('-');
   document.getElementById('dateLabel').textContent=parseInt(dp[1])+'月'+parseInt(dp[2])+'日';
   calCursor={y:+dp[0],m:+dp[1]-1};drawCal();
-  const t=await (await fetch('posts/'+date+'.md?v='+Date.now())).text();
+  const t=await (await fetch('posts/'+file+'.md?v='+Date.now())).text();
   render(t,date);
-  history.replaceState(null,'','#'+date);
+  history.replaceState(null,'','#'+key);
 }
 /* ---------- 日期日历 / 设置下拉 ---------- */
 let postDates=new Set(),calCursor=null;
@@ -634,9 +640,10 @@ document.addEventListener('click',()=>
 
 (async()=>{
   const posts=await (await fetch('posts.json?v='+Date.now())).json();
+  postIndex=posts;
   postDates=new Set(posts.map(p=>p.date));
   const want=location.hash.slice(1);
-  load(posts.some(p=>p.date===want)?want:posts[0].date);
+  load(posts.some(p=>(p.id||p.date)===want)?want:(posts[0].id||posts[0].date));
 })();
 </script>
 </body>
